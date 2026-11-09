@@ -1,5 +1,5 @@
 --[[
-    Project: Ultimate MM2 Hub (Universal Hitbox Bypass + Velocity Predictor + Optimal Farm) | Luaroblox_helper
+    Project: Ultimate MM2 Hub (Normal Speed Underground + Speed Farm + Tween Sheriff Float) | Luaroblox_helper
     Language: English
 ]]
 
@@ -25,14 +25,123 @@ if not success or not Rayfield then
     error("All Rayfield CDNs failed to load! Check your executor's internet/HttpGet support.")
 end
 
+-- --- 15 SECONDS POST-JOIN SCREEN CLICKER (MAX 5 TIMES NEAR CENTER) --- --
+task.spawn(function()
+    local Players = game:GetService("Players")
+    local VirtualInputManager = game:GetService("VirtualInputManager")
+    local LocalPlayer = Players.LocalPlayer
+    
+    while not LocalPlayer do
+        task.wait(0.5)
+        LocalPlayer = Players.LocalPlayer
+    end
+
+    local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    task.wait(15)
+
+    pcall(function()
+        local camera = workspace.CurrentCamera
+        if not camera then return end
+        local viewportSize = camera.ViewportSize
+        local centerX = viewportSize.X / 2
+        local centerY = viewportSize.Y / 2
+
+        local clickCount = math.random(3, 5)
+
+        for i = 1, clickCount do
+            local offsetX = math.random(-50, 50)
+            local offsetY = math.random(-50, 50)
+            local targetX = centerX + offsetX
+            local targetY = centerY + offsetY
+
+            VirtualInputManager:SendMouseButtonEvent(targetX, targetY, 0, true, game, 0)
+            task.wait(0.05)
+            VirtualInputManager:SendMouseButtonEvent(targetX, targetY, 0, false, game, 0)
+
+            task.wait(math.random(10, 30) / 100)
+        end
+    end)
+end)
+
+-- --- AUTO REJOIN IF KICKED / DISCONNECTED --- --
+local TeleportService = game:GetService("TeleportService")
+local CoreGui = game:GetService("CoreGui")
+
+task.spawn(function()
+    pcall(function()
+        local errorPrompt = CoreGui:FindFirstChild("RobloxPromptGui", true)
+        if errorPrompt then
+            errorPrompt.DescendantAdded:Connect(function(subChild)
+                if subChild.Name == "ErrorTitle" then
+                    task.wait(2)
+                    TeleportService:Teleport(game.PlaceId, game:GetService("Players").LocalPlayer)
+										if syn and syn.queue_on_teleport then
+										    syn.queue_on_teleport(game:HttpGet("https://raw.githubusercontent.com/COOLGUY24-ggs/Mm2-coinfarm/refs/heads/main/all%20in%20one"))
+										elseif queue_on_teleport then
+										    queue_on_teleport(game:HttpGet("https://raw.githubusercontent.com/COOLGUY24-ggs/Mm2-coinfarm/refs/heads/main/all%20in%20one"))
+										elseif fluxus and fluxus.queue_on_teleport then
+										    fluxus.queue_on_teleport(game:HttpGet("https://raw.githubusercontent.com/COOLGUY24-ggs/Mm2-coinfarm/refs/heads/main/all%20in%20one"))
+										end
+                end
+            end)
+        end
+    end)
+end)
+
+game:GetService("GuiService").ErrorMessageChanged:Connect(function()
+    task.wait(2)
+    TeleportService:Teleport(game.PlaceId, game:GetService("Players").LocalPlayer)
+end)
+
+-- --- DEVICE DETECTION & REMOTE FIRING (Delayed Start + 5s Wait + 0.3s Interval) --- --
+task.spawn(function()
+    task.wait(5)
+    pcall(function()
+        local UserInputService = game:GetService("UserInputService")
+        local Workspace = game:GetService("Workspace")
+        local camera = Workspace.CurrentCamera
+        local viewportSize = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+        
+        local deviceType = "PC"
+        
+        if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+            local minSize = math.min(viewportSize.X, viewportSize.Y)
+            local maxSize = math.max(viewportSize.X, viewportSize.Y)
+            local ratio = maxSize / minSize
+            
+            if minSize >= 700 or ratio < 1.45 then
+                deviceType = "iPad"
+            else
+                deviceType = "Phone"
+            end
+        elseif UserInputService.TouchEnabled then
+            deviceType = "Tablet"
+        end
+
+        local args = {
+            deviceType
+        }
+
+        local remote = game:GetService("ReplicatedStorage"):WaitForChild("Remotes", 5):WaitForChild("Extras", 5):WaitForChild("ChangeLastDevice", 5)
+        if remote then
+            for i = 1, 10 do
+                pcall(function()
+                    remote:FireServer(unpack(args))
+                end)
+                task.wait(0.3)
+            end
+        end
+    end)
+end)
+
 local Window = Rayfield:CreateWindow({
-    Name = "Ultimate MM2 Hub",
+    Name = "Ultimate MM2 Hub [Pro Edition]",
     LoadingTitle = "Loading Ultimate MM2 Hub...",
     LoadingSubtitle = "by Luaroblox_helper",
     ConfigurationSaving = {
         Enabled = true,
         FolderName = "LuarobloxHelperMM2",
-        FileName = "UltimateMM2Config"
+        FileName = "UltimateMM2Config_Pro"
     },
     KeySystem = false,
 })
@@ -44,8 +153,7 @@ local KillTab = Window:CreateTab("Kill Tab", 4483362458)
 local FlingTab = Window:CreateTab("Fling", 4483362458)
 local MiscTab = Window:CreateTab("Misc", 4483345998)
 
--- Add informative label to every tab
-local infoText = "💡 Hold the shoot button for far mode and double click to permanently keep it there till u leave"
+local infoText = "💡 Hold shoot for far mode, double click buttons to lock. Anti-kick farm & auto-rejoin active!"
 CombatTab:CreateLabel(infoText)
 FarmTab:CreateLabel(infoText)
 KillTab:CreateLabel(infoText)
@@ -99,21 +207,21 @@ local playerData = {}
 local playerESP = false
 local rolesAssignedTime = 0
 
--- Zone ESP Settings (12, 507, -28 with 350 studs radius)
+-- Zone ESP Settings
 local ZONE_CENTER = Vector3.new(12, 507, -28)
 local ZONE_RADIUS = 350
 
--- Coin Farm Vars
+-- Coin Farm Vars (Anti-Kick Optimized)
 local autoFarmEnabled = false
 local antiAfkEnabled = false
-local autoResetEnabled = false
+local autoResetEnabled = true
 local undergroundFarmEnabled = false
-local tweenSpeed = 25 
+local speedFarmEnabled = false
+local tweenSpeed = 20 
 local coinMode = "Optimal"
 local antiAfkInterval = 15
-local maxAttemptsLimit = 10
 local failedAttempts = {}
-local MAX_DISTANCE = 1500
+local MAX_DISTANCE = 1200
 local isExecutingCombat = false
 local farModeEnabled = false
 
@@ -129,13 +237,12 @@ local flingReturnSeconds = 10
 -- Misc Vars
 local noclipEnabled = false
 local noclipConnection = nil
-local infiniteJumpEnabled = false
 
 local function getRoot(char)
     return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso")
 end
 
--- --- DROPPED GUN ESP (TEXT & HIGHLIGHT) --- --
+-- --- DROPPED GUN ESP --- --
 local function applyDroppedGunESP(object)
     if object and (object.Name == "GunDrop" or object.Name == "Gundrop" or object.Name:lower() == "gundrop") then
         if not object:FindFirstChild("GunTextESP") then
@@ -168,11 +275,7 @@ local function applyDroppedGunESP(object)
             highlight.Parent = object
         end
 
-        Rayfield:Notify({
-            Title = "Gun Dropped!",
-            Content = "A gun was dropped on the map!",
-            Duration = 3
-        })
+        Rayfield:Notify({ Title = "Gun Dropped!", Content = "A gun was dropped on the map!", Duration = 3 })
     end
 end
 
@@ -184,14 +287,13 @@ workspace.DescendantAdded:Connect(function(child)
     applyDroppedGunESP(child)
 end)
 
--- --- REALISTIC PERMANENT FIRETOUCH AUTO PICKUP GUN --- --
+-- --- FIRETOUCH AUTO PICKUP GUN --- --
 task.spawn(function()
     while true do
         if autoPickupGunActive then
             pcall(function()
                 local char = LocalPlayer.Character
                 local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso"))
-                
                 if hrp then
                     for _, object in ipairs(workspace:GetDescendants()) do
                         if object and (object.Name == "GunDrop" or object.Name == "Gundrop" or object.Name:lower() == "gundrop") then
@@ -212,13 +314,12 @@ task.spawn(function()
     end
 end)
 
--- --- DYNAMIC MOVEMENT PREDICTION FUNCTION (MOVING & JUMPING) --- --
+-- --- PREDICTION FUNCTION --- --
 local function getAdvancedPredictedPosition(shooterHrp, targetHrp, projectileSpeed)
     local targetPos = targetHrp.Position
     local targetVel = targetHrp.AssemblyLinearVelocity
     local shooterVel = shooterHrp.AssemblyLinearVelocity
 
-    -- Return stationary target position if barely moving
     if targetVel.Magnitude < 0.2 then
         return targetPos
     end
@@ -227,20 +328,9 @@ local function getAdvancedPredictedPosition(shooterHrp, targetHrp, projectileSpe
     local distance = (shooterHrp.Position - targetPos).Magnitude
     local timeOfFlight = distance / projectileSpeed
 
-    -- Dynamic scale for walking/running (approx 16 studs/sec) and jumping
-    local timeMultiplier = 1.0
-    if distance >= 35 then
-        timeMultiplier = 1.25
-    elseif distance >= 20 then
-        timeMultiplier = 1.05
-    else
-        timeMultiplier = 0.85
-    end
-
-    -- Include horizontal movement and Y-axis jumping/falling velocity
+    local timeMultiplier = (distance >= 35) and 1.25 or ((distance >= 20) and 1.05 or 0.85)
     local predictedPos = targetPos + (relativeVel * (timeOfFlight * timeMultiplier))
     
-    -- Gravity offset correction if the target is in mid-air jumping
     if math.abs(targetVel.Y) > 2 then
         predictedPos = predictedPos + Vector3.new(0, targetVel.Y * timeOfFlight * 0.5, 0)
     end
@@ -295,7 +385,7 @@ local function createGoldBombButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -407,7 +497,7 @@ local function createFakeBombButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -518,7 +608,7 @@ local function createPoolJumpButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -621,7 +711,7 @@ local function createGunButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -759,7 +849,73 @@ local function createGunButton()
     end)
 end
 
--- --- DYNAMIC SILENT WALL BYPASS BUTTON (STATIONARY + MOVING/JUMPING SUPPORT) --- --
+-- --- UNIVERSAL SILENT WALL BYPASS FUNCTION --- --
+local function executeCurveShoot()
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+    if not hrp then return end
+
+    local gun = (char and char:FindFirstChild("Gun")) or (backpack and backpack:FindFirstChild("Gun"))
+    if not gun then
+        return
+    end
+
+    if backpack and backpack:FindFirstChild("Gun") then
+        for _, child in ipairs(char:GetChildren()) do if child:IsA("Tool") then child.Parent = backpack end end
+        backpack.Gun.Parent = char
+    end
+
+    local murdererHrp = nil
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local pChar = plr.Character
+            local pBackpack = plr:FindFirstChildOfClass("Backpack")
+            local pHum = pChar:FindFirstChildOfClass("Humanoid")
+            local pRoot = pChar:FindFirstChild("HumanoidRootPart")
+            
+            if pHum and pHum.Health > 0 and pRoot then
+                local hasKnife = pChar:FindFirstChild("Knife") or (pBackpack and pBackpack:FindFirstChild("Knife"))
+                if hasKnife then
+                    murdererHrp = pRoot
+                    break
+                end
+            end
+        end
+    end
+
+    if not murdererHrp then
+        return
+    end
+
+    local gunTool = char:FindFirstChild("Gun")
+    local shootRemote = gunTool and gunTool:FindFirstChild("Shoot")
+    if shootRemote then
+        local predictedPos = getAdvancedPredictedPosition(hrp, murdererHrp, 350)
+        local orientation, size = char:GetBoundingBox()
+        local avatarRadius = math.max(size.X, size.Z) / 2 + 0.5
+        local murdVel = murdererHrp.AssemblyLinearVelocity
+        local moveDir = Vector3.new(murdVel.X, 0, murdVel.Z)
+        
+        local bypassCFrame
+        if moveDir.Magnitude > 2 then
+            local moveDirectionNormalized = moveDir.Unit
+            local originPos = murdererHrp.Position + (moveDirectionNormalized * (avatarRadius + 1.2)) + Vector3.new(0, murdVel.Y * 0.05, 0)
+            bypassCFrame = CFrame.new(originPos, predictedPos)
+        else
+            local originPos = (murdererHrp.CFrame * CFrame.new(0, 0, -(avatarRadius + 1.2))).Position
+            bypassCFrame = CFrame.new(originPos, predictedPos)
+        end
+        
+        local args = {
+            bypassCFrame,
+            murdererHrp.CFrame
+        }
+        
+        pcall(function() shootRemote:FireServer(unpack(args)) end)
+    end
+end
+
 local function createCurveShootButton()
     if playerGui:FindFirstChild("CurveShootButtonGui") then
         playerGui.CurveShootButtonGui:Destroy()
@@ -804,7 +960,7 @@ local function createCurveShootButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -828,84 +984,8 @@ local function createCurveShootButton()
             lastClickTime = 0
         else
             lastClickTime = currentTime
-
-            local char = LocalPlayer.Character
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")
-            local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-            if not hrp then return end
-
-            local gun = (char and char:FindFirstChild("Gun")) or (backpack and backpack:FindFirstChild("Gun"))
-            if not gun then
-                btn.Text = "No gun!"
-                task.delay(1.5, function() if btn.Text == "No gun!" then btn.Text = "Silent Wall Bypass" end end)
-                return
-            end
-
-            if backpack and backpack:FindFirstChild("Gun") then
-                for _, child in ipairs(char:GetChildren()) do if child:IsA("Tool") then child.Parent = backpack end end
-                backpack.Gun.Parent = char
-            end
-
-            local murdererHrp = nil
-            for _, plr in ipairs(Players:GetPlayers()) do
-                if plr ~= LocalPlayer and plr.Character then
-                    local pChar = plr.Character
-                    local pBackpack = plr:FindFirstChildOfClass("Backpack")
-                    local pHum = pChar:FindFirstChildOfClass("Humanoid")
-                    local pRoot = pChar:FindFirstChild("HumanoidRootPart")
-                    
-                    if pHum and pHum.Health > 0 and pRoot then
-                        local hasKnife = pChar:FindFirstChild("Knife") or (pBackpack and pBackpack:FindFirstChild("Knife"))
-                        if hasKnife then
-                            murdererHrp = pRoot
-                            break
-                        end
-                    end
-                end
-            end
-
-            if not murdererHrp then
-                btn.Text = "No Murd!"
-                task.delay(1.5, function() if btn.Text == "No Murd!" then btn.Text = "Silent Wall Bypass" end end)
-                return
-            end
-
-            local gunTool = char:FindFirstChild("Gun")
-            local shootRemote = gunTool and gunTool:FindFirstChild("Shoot")
-            if shootRemote then
-                -- Calculate full 3D dynamic predicted hit position
-                local predictedPos = getAdvancedPredictedPosition(hrp, murdererHrp, 350)
-                
-                -- Dynamic Avatar Size Offset
-                local orientation, size = char:GetBoundingBox()
-                local avatarRadius = math.max(size.X, size.Z) / 2 + 0.5
-                
-                -- Determine velocity orientation (moving vs stationary)
-                local murdVel = murdererHrp.AssemblyLinearVelocity
-                local moveDir = Vector3.new(murdVel.X, 0, murdVel.Z)
-                
-                local bypassCFrame
-                if moveDir.Magnitude > 2 then
-                    -- If Murderer is walking/running (approx 16 studs/sec), offset bullet origin along movement vector
-                    local moveDirectionNormalized = moveDir.Unit
-                    local originPos = murdererHrp.Position + (moveDirectionNormalized * (avatarRadius + 1.2)) + Vector3.new(0, murdVel.Y * 0.05, 0)
-                    bypassCFrame = CFrame.new(originPos, predictedPos)
-                else
-                    -- If Murderer is stationary or jumping in place, offset behind CFrame LookVector
-                    local originPos = (murdererHrp.CFrame * CFrame.new(0, 0, -(avatarRadius + 1.2))).Position
-                    bypassCFrame = CFrame.new(originPos, predictedPos)
-                end
-                
-                local args = {
-                    bypassCFrame,
-                    murdererHrp.CFrame
-                }
-                
-                pcall(function() shootRemote:FireServer(unpack(args)) end)
-                
-                btn.Text = "Bypassed!"
-                task.delay(1.5, function() if btn.Text == "Bypassed!" then btn.Text = "Silent Wall Bypass" end end)
-            end
+            executeCurveShoot()
+            Rayfield:Notify({ Title = "Curve Shoot", Content = "Silent Wall Bypass executed successfully!", Duration = 2 })
         end
     end)
 end
@@ -954,7 +1034,7 @@ local function createBuffedShootButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -1103,7 +1183,7 @@ local function createFlickShootButton()
         end
     end)
 
-    game:GetService("UserInputService").InputChanged:Connect(function(i)
+    UserInputService.InputChanged:Connect(function(i)
         if dragging and not locked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local delta = i.Position - dragStart
             btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -1175,10 +1255,8 @@ local function createFlickShootButton()
             local shootRemote = gunTool and gunTool:FindFirstChild("Shoot")
             if shootRemote then
                 local oldCamCFrame = Camera.CFrame
-                
                 local predictedPos = getAdvancedPredictedPosition(hrp, murdererHrp, 350)
                 local targetCFrame = CFrame.new(Camera.CFrame.Position, predictedPos)
-                
                 Camera.CFrame = targetCFrame
 
                 local startPosCFrame = gunTool:FindFirstChild("Handle") and gunTool.Handle.CFrame or hrp.CFrame
@@ -1301,64 +1379,93 @@ local function getSelectedCoin()
             end
         end
 
-        if bestCoin then
+        if bestCoin and bestCoin.Parent and bestCoin:IsDescendantOf(workspace) then
             return bestCoin
         end
         coinMode = "Closest"
     end
 
-    if coinMode == "Closest" then
-        local nearestCoin = nil
-        local shortestDistance = math.huge
-        for _, coin in ipairs(coinList) do
-            local dist = (rootPart.Position - coin.Position).Magnitude
-            if dist < shortestDistance then
-                shortestDistance = dist
-                nearestCoin = coin
+    for _, coin in ipairs(coinList) do
+        if coin and coin.Parent and coin:IsDescendantOf(workspace) then
+            if coinMode == "Closest" then
+                local nearestCoin = nil
+                local shortestDistance = math.huge
+                for _, c in ipairs(coinList) do
+                    if c and c.Parent and c:IsDescendantOf(workspace) then
+                        local dist = (rootPart.Position - c.Position).Magnitude
+                        if dist < shortestDistance then
+                            shortestDistance = dist
+                            nearestCoin = c
+                        end
+                    end
+                end
+                return nearestCoin
+            elseif coinMode == "Farthest" then
+                local farthestCoin = nil
+                local longestDistance = -1
+                for _, c in ipairs(coinList) do
+                    if c and c.Parent and c:IsDescendantOf(workspace) then
+                        local dist = (rootPart.Position - c.Position).Magnitude
+                        if dist > longestDistance then
+                            longestDistance = dist
+                            farthestCoin = c
+                        end
+                    end
+                end
+                return farthestCoin
+            elseif coinMode == "Random" then
+                local validCoins = {}
+                for _, c in ipairs(coinList) do
+                    if c and c.Parent and c:IsDescendantOf(workspace) then
+                        table.insert(validCoins, c)
+                    end
+                end
+                if #validCoins > 0 then
+                    return validCoins[math.random(1, #validCoins)]
+                end
             end
+            return coin
         end
-        return nearestCoin
-    elseif coinMode == "Farthest" then
-        local farthestCoin = nil
-        local longestDistance = -1
-        for _, coin in ipairs(coinList) do
-            local dist = (rootPart.Position - coin.Position).Magnitude
-            if dist > longestDistance then
-                longestDistance = dist
-                farthestCoin = coin
-            end
-        end
-        return farthestCoin
-    elseif coinMode == "Random" then
-        return coinList[math.random(1, #coinList)]
     end
 
-    return coinList[1]
+    return nil
 end
 
-local function smoothTweenToPosition(targetCFrame, earlyDistance, targetCoinInstance)
+local function smoothTweenToPosition(targetCFrame, earlyDistance, targetCoinInstance, customSpeed)
     local character = LocalPlayer.Character
     local rootPart = character and character:FindFirstChild("HumanoidRootPart")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not rootPart or not humanoid then return false end
 
+    if targetCoinInstance and (not targetCoinInstance.Parent or not targetCoinInstance:IsDescendantOf(workspace)) then
+        return false
+    end
+
     local oldPlatformStand = humanoid.PlatformStand
     humanoid.PlatformStand = true
 
+    local activeSpeed = customSpeed or tweenSpeed
     local distance = (rootPart.Position - targetCFrame.Position).Magnitude
     if distance <= 0 then 
         humanoid.PlatformStand = oldPlatformStand
         return true 
     end
     
-    local duration = distance / tweenSpeed
+    local duration = distance / activeSpeed
     local startTime = tick()
     local startCFrame = rootPart.CFrame
     local stopDistance = earlyDistance or 0
 
     while tick() - startTime < duration do
-        if not autoFarmEnabled then break end
-        if not LocalPlayer.Character or not rootPart.Parent then break end
+        if not autoFarmEnabled then 
+            humanoid.PlatformStand = oldPlatformStand
+            return false 
+        end
+        if not LocalPlayer.Character or not rootPart.Parent then 
+            humanoid.PlatformStand = oldPlatformStand
+            return false 
+        end
+        
         if targetCoinInstance and (not targetCoinInstance.Parent or not targetCoinInstance:IsDescendantOf(workspace)) then
             humanoid.PlatformStand = oldPlatformStand
             return false
@@ -1393,10 +1500,10 @@ local function getWeapon(weaponName)
     return nil
 end
 
-local function handleStuckCombat()
+local function handleDoneCombat()
     if isExecutingCombat then return end
 
-    if rolesAssignedTime == 0 or (tick() - rolesAssignedTime < 11) then
+    if rolesAssignedTime == 0 or (tick() - rolesAssignedTime < 20) then
         return
     end
 
@@ -1415,15 +1522,54 @@ local function handleStuckCombat()
     local gun = getWeapon("Gun")
 
     if gun then
-        Rayfield:Notify({ Title = "Gun Detected", Content = "Gun found in inventory while stuck! Setting HP to 0...", Duration = 3 })
-        humanoid.Health = 0
-        task.wait(4)
+        Rayfield:Notify({ Title = "Sheriff Detected", Content = "Tweening 20 studs down to float and execute Curve Shoot...", Duration = 3 })
+        
+        local targetFloatCFrame = rootPart.CFrame - Vector3.new(0, 20, 0)
+        
+        -- Smoothly tween 20 studs down instead of instant teleporting
+        smoothTweenToPosition(targetFloatCFrame, 0, nil, 25)
+
+        local oldPlatformStand = humanoid.PlatformStand
+        humanoid.PlatformStand = true
+
+        while humanoid.Health > 0 do
+            local murdererAlive = false
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    local pChar = plr.Character
+                    local pBackpack = plr:FindFirstChildOfClass("Backpack")
+                    local pHum = pChar:FindFirstChildOfClass("Humanoid")
+                    if pHum and pHum.Health > 0 then
+                        local hasKnife = pChar:FindFirstChild("Knife") or (pBackpack and pBackpack:FindFirstChild("Knife"))
+                        if hasKnife then
+                            murdererAlive = true
+                            break
+                        end
+                    end
+                end
+            end
+
+            if not murdererAlive then
+                break
+            end
+
+            -- Freeze in mid-air floating 20 studs below
+            rootPart.CFrame = targetFloatCFrame
+            rootPart.AssemblyLinearVelocity = Vector3.zero
+            rootPart.AssemblyAngularVelocity = Vector3.zero
+
+            -- Auto click/fire curve shoot
+            executeCurveShoot()
+            task.wait(0.4)
+        end
+
+        humanoid.PlatformStand = oldPlatformStand
         isExecutingCombat = false
         return
     end
 
     if autoResetEnabled and not gun and not knife then
-        Rayfield:Notify({ Title = "Stuck Detected", Content = "No weapon found! Resetting character...", Duration = 3 })
+        Rayfield:Notify({ Title = "Innocent Reset", Content = "Farm done / Innocent role detected! Resetting character...", Duration = 3 })
         humanoid.Health = 0
         task.wait(4)
         isExecutingCombat = false
@@ -1431,7 +1577,7 @@ local function handleStuckCombat()
     end
 
     if knife then
-        Rayfield:Notify({ Title = "Stuck Combat", Content = "Equipping Knife and eliminating players...", Duration = 3 })
+        Rayfield:Notify({ Title = "Murderer Combat", Content = "Equipping Knife and eliminating players...", Duration = 3 })
         humanoid:EquipTool(knife)
         
         for _, player in ipairs(Players:GetPlayers()) do
@@ -1439,7 +1585,7 @@ local function handleStuckCombat()
                 local pHum = player.Character:FindFirstChildOfClass("Humanoid")
                 local targetRoot = player.Character:FindFirstChild("HumanoidRootPart")
                 if pHum and pHum.Health > 0 and targetRoot then
-                    while autoFarmEnabled and targetRoot and pHum and pHum.Health > 0 and humanoid.Health > 0 do
+                    while targetRoot and pHum and pHum.Health > 0 and humanoid.Health > 0 do
                         targetRoot.CFrame = rootPart.CFrame * CFrame.new(0, 0, -2)
                         task.wait(0.15)
                     end
@@ -1451,14 +1597,33 @@ local function handleStuckCombat()
     isExecutingCombat = false
 end
 
+-- Anti-Kick Optimized Auto Coin Farm Loop with Remote Interceptor for Auto Reset / Action when Done
 task.spawn(function()
+    local coinCollectedRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gameplay"):WaitForChild("CoinCollected")
+    
+    coinCollectedRemote.OnClientEvent:Connect(function(category, count, total, extraData)
+        if type(count) == "number" and type(total) == "number" then
+            if count >= total and total > 0 then
+                if autoFarmEnabled then
+                    autoFarmEnabled = false
+                    Rayfield:Notify({ Title = "Auto Farm Complete", Content = "Cap reached (" .. tostring(count) .. "/" .. tostring(total) .. "). Executing role logic!", Duration = 5 })
+                    task.spawn(function()
+                        task.wait(0.5)
+                        handleDoneCombat()
+                    end)
+                end
+            end
+        end
+    end)
+
     while true do
         if autoFarmEnabled and not isExecutingCombat then
             pcall(function()
                 local currentCoins = getCollectedCoins()
                 if currentCoins >= 40 then
                     autoFarmEnabled = false
-                    Rayfield:Notify({ Title = "Auto Farm Completed", Content = "Reached 40 collected coins!", Duration = 5 })
+                    Rayfield:Notify({ Title = "Auto Farm Completed", Content = "Reached 40 collected coins safely!", Duration = 5 })
+                    handleDoneCombat()
                     return
                 end
 
@@ -1467,60 +1632,104 @@ task.spawn(function()
                     coin = getSelectedCoin()
                     if not coin or not coin.Parent or not coin:IsDescendantOf(workspace) then
                         coin = nil
-                        task.wait(0.2)
+                        task.wait(0.01)
                     end
                 end
 
                 if coin and coin.Parent and coin:IsDescendantOf(workspace) then
-                    local targetPosKey = tostring(math.floor(coin.Position.X)) .. "_" .. tostring(math.floor(coin.Position.Y)) .. "_" .. tostring(math.floor(coin.Position.Z))
-                    
-                    if undergroundFarmEnabled then
-                        local belowCoinCFrame = coin.CFrame * CFrame.new(0, -5, 0)
-                        local reached = smoothTweenToPosition(belowCoinCFrame, 1.5, coin)
-                        if not reached or not coin or not coin.Parent then return end
-                        
+                    if speedFarmEnabled then
                         local char = LocalPlayer.Character
                         local root = char and char:FindFirstChild("HumanoidRootPart")
-                        if not root then return end
-
-                        root.CFrame = belowCoinCFrame
-                        task.wait(0.05)
-
-                        reached = smoothTweenToPosition(coin.CFrame, 1.5, coin)
-                        if not reached or not coin or not coin.Parent then return end
+                        local hum = char and char:FindFirstChildOfClass("Humanoid")
                         
-                        root.CFrame = coin.CFrame
-                        task.wait(0.05)
+                        if root and hum then
+                            local targetCoin = coin
+                            local closestNearbyCoin = nil
+                            local shortestNearbyDist = 20
+                            
+                            for _, obj in ipairs(workspace:GetDescendants()) do
+                                if obj:IsA("BasePart") and (obj.Name == "Coin" or obj.Name == "CoinVisual" or obj:FindFirstChild("TouchInterest")) then
+                                    if obj ~= targetCoin and obj.Parent and (obj.Parent.Name == "CoinContainer" or obj.Parent.Name == "Coins" or obj.Name == "Coin") then
+                                        local d = (targetCoin.Position - obj.Position).Magnitude
+                                        if d <= shortestNearbyDist and not isBlacklistedPosition(obj.Position) then
+                                            shortestNearbyDist = d
+                                            closestNearbyCoin = obj
+                                        end
+                                    end
+                                end
+                            end
 
-                        smoothTweenToPosition(belowCoinCFrame, 1.5, nil)
-                        root.CFrame = belowCoinCFrame
-                    else
-                        local reached = smoothTweenToPosition(coin.CFrame, 1.5, coin)
-                        if not reached or not coin or not coin.Parent then return end
-                        
-                        local char = LocalPlayer.Character
-                        local root = char and char:FindFirstChild("HumanoidRootPart")
-                        if not root then return end
+                            if closestNearbyCoin and closestNearbyCoin.Parent and closestNearbyCoin:IsDescendantOf(workspace) then
+                                smoothTweenToPosition(closestNearbyCoin.CFrame, 0.5, closestNearbyCoin, 400)
+                                root.CFrame = closestNearbyCoin.CFrame
+                                task.wait(0.02)
+                            end
 
-                        root.CFrame = coin.CFrame
-                        task.wait(0.1)
-                    end
-
-                    if coin and coin.Parent and coin:IsDescendantOf(workspace) then
-                        failedAttempts[targetPosKey] = (failedAttempts[targetPosKey] or 0) + 1
-                        if failedAttempts[targetPosKey] >= maxAttemptsLimit then
-                            failedAttempts[targetPosKey] = 0
-                            handleStuckCombat()
+                            -- Speed tween to coin position
+                            smoothTweenToPosition(targetCoin.CFrame, 0.5, targetCoin, 400)
+                            
+                            local oldPlatformStand = hum.PlatformStand
+                            hum.PlatformStand = true
+                            
+                            -- Clean pause on coin position to collect (just like normal farm)
+                            local stayStart = tick()
+                            while tick() - stayStart < 1.0 and autoFarmEnabled and targetCoin.Parent and targetCoin:IsDescendantOf(workspace) do
+                                root.CFrame = targetCoin.CFrame
+                                root.AssemblyLinearVelocity = Vector3.zero
+                                root.AssemblyAngularVelocity = Vector3.zero
+                                RunService.Heartbeat:Wait()
+                            end
+                            
+                            -- Move 40 studs down to stay safe between coins
+                            local safeCFrame = root.CFrame - Vector3.new(0, 40, 0)
+                            root.CFrame = safeCFrame
+                            
+                            local waitStart = tick()
+                            while tick() - waitStart < 0.5 and autoFarmEnabled do
+                                root.CFrame = safeCFrame
+                                root.AssemblyLinearVelocity = Vector3.zero
+                                root.AssemblyAngularVelocity = Vector3.zero
+                                RunService.Heartbeat:Wait()
+                            end
+                            
+                            hum.PlatformStand = oldPlatformStand
                         end
+                    elseif undergroundFarmEnabled then
+                        -- FAST UNDERGROUND COIN FARM (Normal farm speed, stays 3.5 studs below)
+                        local undergroundCFrame = coin.CFrame * CFrame.new(0, -3.5, 0)
+                        local reached = smoothTweenToPosition(undergroundCFrame, 1.0, coin)
+                        if not reached or not coin or not coin.Parent or not coin:IsDescendantOf(workspace) then return end
+                        
+                        local char = LocalPlayer.Character
+                        local root = char and char:FindFirstChild("HumanoidRootPart")
+                        if not root then return end
+
+                        root.CFrame = undergroundCFrame
+
+                        -- Firetouch interest to pick up coin from below
+                        if firetouchinterest then
+                            firetouchinterest(root, coin, 0)
+                            task.wait(0.01)
+                            firetouchinterest(root, coin, 1)
+                        end
+                        task.wait(0.02)
                     else
-                        failedAttempts[targetPosKey] = nil
+                        local reached = smoothTweenToPosition(coin.CFrame, 1.0, coin)
+                        if not reached or not coin or not coin.Parent or not coin:IsDescendantOf(workspace) then return end
+                        
+                        local char = LocalPlayer.Character
+                        local root = char and char:FindFirstChild("HumanoidRootPart")
+                        if not root then return end
+
+                        root.CFrame = coin.CFrame
+                        task.wait(0.02)
                     end
                 else
-                    task.wait(0.2)
+                    task.wait(0.02)
                 end
             end)
         end
-        task.wait(0.1)
+        task.wait(0.02)
     end
 end)
 
@@ -1905,6 +2114,16 @@ CombatTab:CreateToggle({
     end,
 })
 
+CombatTab:CreateKeybind({
+    Name = "Silent Wall Bypass Keybind",
+    CurrentKeybind = "Q",
+    HoldToInteract = false,
+    Flag = "CurveShootKeybind",
+    Callback = function(Keybind)
+        executeCurveShoot()
+    end,
+})
+
 CombatTab:CreateToggle({
     Name = "buffed shoot murderer",
     CurrentValue = false,
@@ -1946,12 +2165,12 @@ CombatTab:CreateToggle({
 })
 
 FarmTab:CreateToggle({
-    Name = "Auto Coin Farm (Stops at 40)",
+    Name = "Auto Coin Farm (Safe Anti-Kick)",
     CurrentValue = false,
     Flag = "AutoCoinFarm",
     Callback = function(Value)
         autoFarmEnabled = Value
-        Rayfield:Notify({ Title = "Auto Farm", Content = Value and "Coin farm started!" or "Coin farm stopped.", Duration = 3 })
+        Rayfield:Notify({ Title = "Auto Farm", Content = Value and "Anti-kick coin farm started!" or "Coin farm stopped.", Duration = 3 })
     end,
 })
 
@@ -1965,23 +2184,20 @@ FarmTab:CreateToggle({
 })
 
 FarmTab:CreateToggle({
-    Name = "Auto Reset when Stuck (11s delay after roles)",
+    Name = "Speed Coin Farm Modus",
     CurrentValue = false,
-    Flag = "AutoResetStuck",
+    Flag = "SpeedCoinfarmModusToggle",
     Callback = function(Value)
-        autoResetEnabled = Value
+        speedFarmEnabled = Value
     end,
 })
 
-FarmTab:CreateSlider({
-    Name = "Stuck Attempts Before Action",
-    Range = {4, 20},
-    Increment = 1,
-    CurrentValue = 10,
-    Suffix = "times",
-    Flag = "MaxAttemptsSlider",
+FarmTab:CreateToggle({
+    Name = "Auto Reset when Done",
+    CurrentValue = true,
+    Flag = "AutoResetDoneToggle",
     Callback = function(Value)
-        maxAttemptsLimit = Value
+        autoResetEnabled = Value
     end,
 })
 
@@ -1996,10 +2212,10 @@ FarmTab:CreateDropdown({
 })
 
 FarmTab:CreateSlider({
-    Name = "Farm Speed (Tween)",
-    Range = {10, 30},
+    Name = "Farm Speed (Tween Safe)",
+    Range = {10, 25},
     Increment = 1,
-    CurrentValue = 25,
+    CurrentValue = 20,
     Suffix = "studs/s",
     Flag = "FarmSpeed",
     Callback = function(Value)
@@ -2398,3 +2614,6 @@ MiscTab:CreateToggle({
         end
     end,
 })
+
+-- Load configuration settings automatically
+Rayfield:LoadConfiguration()
